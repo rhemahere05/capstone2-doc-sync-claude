@@ -1,0 +1,1 @@
+# capstone2-doc-sync-claude
