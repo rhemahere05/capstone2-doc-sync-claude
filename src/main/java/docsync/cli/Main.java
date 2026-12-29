@@ -1,15 +1,15 @@
 package docsync.cli;
 
 import docsync.adapter.fs.FileSystemRepository;
+import docsync.adapter.fs.AtomicFileWriter;
 import docsync.adapter.console.ConsoleReporter;
+import docsync.adapter.jira.mcp.McpJiraReader;
+import docsync.adapter.jira.rest.RestJiraReader;
 import docsync.application.SyncService;
-import docsync.domain.FailureKind;
-import docsync.domain.JiraFetchResult;
 import docsync.domain.SyncOutcome;
 import docsync.domain.SyncRequest;
 import docsync.domain.redact.LayeredRedactor;
 import docsync.domain.security.StartupSetting;
-import docsync.port.JiraReadPort;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -30,11 +30,14 @@ public final class Main {
     }
 
     public static int run(String... args) {
-        return run(args, systemProperties(), System.getenv(), Main::defaultService);
+        Map<String, String> environment = System.getenv();
+        return run(args, systemProperties(), environment,
+                arguments -> defaultService(arguments, environment));
     }
 
     static int run(String[] args, Map<String, String> properties, Map<String, String> environment) {
-        return run(args, properties, environment, Main::defaultService);
+        return run(args, properties, environment,
+                arguments -> defaultService(arguments, environment));
     }
 
     static int run(
@@ -64,21 +67,15 @@ public final class Main {
         }
     }
 
-    private static SyncService defaultService(CliArguments arguments) {
-        JiraReadPort unavailableReader = new JiraReadPort() {
-            @Override
-            public JiraFetchResult fetch(docsync.domain.IssueKey key) {
-                return new JiraFetchResult.TransportFailed(FailureKind.OTHER, 1);
-            }
-
-            @Override
-            public void close() {
-            }
-        };
+    private static SyncService defaultService(
+            CliArguments arguments, Map<String, String> environment) {
+        var jiraReader = arguments.jiraAdapter() == CliArguments.JiraAdapter.REST
+                ? new RestJiraReader(environment)
+                : new McpJiraReader(environment);
         return new SyncService(
-                new FileSystemRepository(arguments.repositoryRoot()),
-                unavailableReader,
-                new LayeredRedactor());
+                new FileSystemRepository(arguments.repositoryRoot()), jiraReader,
+                new LayeredRedactor(environment.get("JIRA_PAT")),
+                arguments.apply() ? new AtomicFileWriter(arguments.repositoryRoot()) : null);
     }
 
     private static Map<String, String> systemProperties() {

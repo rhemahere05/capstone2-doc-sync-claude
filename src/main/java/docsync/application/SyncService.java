@@ -21,6 +21,7 @@ import docsync.domain.render.IssueRenderException;
 import docsync.domain.render.SectionRenderer;
 import docsync.domain.validate.SyncValidator;
 import docsync.port.JiraReadPort;
+import docsync.port.DocumentWritePort;
 import docsync.port.RepositoryAccessFailure;
 import docsync.port.RepositoryInspectionPort;
 import java.util.ArrayList;
@@ -38,14 +39,25 @@ public final class SyncService implements AutoCloseable {
     private final SyncValidator validator;
     private final UnifiedDiffRenderer diffRenderer;
     private final SectionRenderer sectionRenderer;
+    private final DocumentWritePort documentWriter;
+    private final LayeredRedactor redactor;
 
     public SyncService(
             RepositoryInspectionPort repository,
             JiraReadPort jiraReader,
             LayeredRedactor redactor) {
+        this(repository, jiraReader, redactor, null);
+    }
+
+    public SyncService(
+            RepositoryInspectionPort repository,
+            JiraReadPort jiraReader,
+            LayeredRedactor redactor,
+            DocumentWritePort documentWriter) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.jiraReader = Objects.requireNonNull(jiraReader, "jiraReader");
-        Objects.requireNonNull(redactor, "redactor");
+        this.redactor = Objects.requireNonNull(redactor, "redactor");
+        this.documentWriter = documentWriter;
         markerParser = new MarkerParser();
         sectionRenderer = new SectionRenderer();
         planner = new ManagedSectionPlanner(markerParser, sectionRenderer);
@@ -55,11 +67,10 @@ public final class SyncService implements AutoCloseable {
 
     public SyncOutcome run(SyncRequest request) {
         Objects.requireNonNull(request, "request");
-        if (request.apply()) {
+        if (request.apply() && documentWriter == null) {
             return failed(request, Violation.Code.INVALID_ARGUMENT,
-                    "Apply mode is not available yet");
+                    "Apply mode is not configured");
         }
-
         RepositorySnapshot repositorySnapshot;
         try {
             repositorySnapshot = repository.inspect(request.repositoryRoot());
@@ -110,6 +121,10 @@ public final class SyncService implements AutoCloseable {
         if (fetchResult instanceof JiraFetchResult.AuthFailed) {
             return new SyncOutcome.AuthenticationFailed(Optional.of(request.issueKey()));
         }
+        if (fetchResult instanceof JiraFetchResult.ConfigurationFailed configurationFailed) {
+            return failed(request, configurationFailed.code(),
+                    "Jira adapter configuration is invalid");
+        }
         if (fetchResult instanceof JiraFetchResult.TransportFailed transportFailed) {
             return new SyncOutcome.TransportFailed(transportFailed.kind(),
                     transportFailed.attempts(), Optional.of(request.issueKey()));
@@ -144,10 +159,22 @@ public final class SyncService implements AutoCloseable {
             docsync.domain.RedactedText diff = diffRenderer.render(plan);
             DocumentLayout layout = markerParser.parse(plan.originalContent(), plan.markers());
             boolean outsideUnchanged = outsideBytesUnchanged(plan);
-            return new SyncOutcome.Preview(new docsync.domain.ChangeReport(
+            docsync.domain.ChangeReport report = new docsync.domain.ChangeReport(
                     diff,
                     plan.issueKey(), plan.path(), layout.lineEnding(), layout.finalNewline(),
-                    outsideUnchanged, plan.changeLabel()));
+                    outsideUnchanged, plan.changeLabel());
+            if (request.apply()) {
+                documentWriter.replace(plan.path(), plan.expected(), plan.content());
+                return new SyncOutcome.Applied(report);
+            }
+            return new SyncOutcome.Preview(report);
+        } catch (java.io.IOException | SecurityException exception) {
+            if (request.apply()) {
+                return new SyncOutcome.WriteFailed(plan.path(),
+                        redactor.redact("Atomic document replacement failed"));
+            }
+            return failed(request, Violation.Code.INVALID_PATH,
+                    "Document preview could not be prepared");
         } catch (DiffLimitException exception) {
             return failed(request, Violation.Code.INVALID_DOCUMENT, exception.getMessage());
         } catch (MarkerParseException exception) {

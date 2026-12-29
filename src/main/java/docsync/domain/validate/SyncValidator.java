@@ -31,10 +31,6 @@ public final class SyncValidator {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(repository, "repository");
         List<Violation> violations = new ArrayList<>();
-        if (request.apply()) {
-            violations.add(new Violation(Violation.Code.INVALID_ARGUMENT,
-                    "Apply mode is not available yet"));
-        }
         if (request.target().isPresent()
                 && !repository.markdownPaths().contains(request.target().get())) {
             violations.add(new Violation(Violation.Code.INVALID_PATH,

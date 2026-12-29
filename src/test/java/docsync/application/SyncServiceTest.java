@@ -18,6 +18,7 @@ import docsync.domain.issue.JiraIssue;
 import docsync.domain.redact.LayeredRedactor;
 import docsync.domain.render.SectionRenderer;
 import docsync.testsupport.FakeJiraReader;
+import docsync.testsupport.TestSecrets;
 import docsync.testsupport.TreeSnapshot;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -150,7 +151,7 @@ class SyncServiceTest {
 
     @Test
     void redactionValidationFailureDoesNotLeakCanaryOrWrite() throws IOException {
-        String canary = "canary-not-a-real-token-7f3a";
+        String canary = TestSecrets.canary();
         JiraIssue secretIssue = new JiraIssue(KEY, "Safe summary", "Open",
                 "Description has " + canary, Optional.of("Story"), Optional.empty());
         Path root = Files.createDirectory(temporaryDirectory.resolve("secret"));

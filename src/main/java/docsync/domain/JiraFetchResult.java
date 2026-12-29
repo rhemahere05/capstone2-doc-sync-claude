@@ -4,7 +4,8 @@ import docsync.domain.issue.JiraIssue;
 import java.util.Objects;
 
 public sealed interface JiraFetchResult permits JiraFetchResult.Found, JiraFetchResult.NotFound,
-        JiraFetchResult.AuthFailed, JiraFetchResult.TransportFailed {
+        JiraFetchResult.AuthFailed, JiraFetchResult.TransportFailed,
+        JiraFetchResult.ConfigurationFailed {
 
     record Found(JiraIssue issue) implements JiraFetchResult {
         public Found {
@@ -29,6 +30,12 @@ public sealed interface JiraFetchResult permits JiraFetchResult.Found, JiraFetch
             if (attempts < 1) {
                 throw new InvalidValueException("Transport attempts must be positive");
             }
+        }
+    }
+
+    record ConfigurationFailed(Violation.Code code) implements JiraFetchResult {
+        public ConfigurationFailed {
+            Objects.requireNonNull(code, "code");
         }
     }
 }

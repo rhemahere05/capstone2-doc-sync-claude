@@ -54,6 +54,22 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>src/main/dist</directory>
+                <targetPath>dist</targetPath>
+            </resource>
+            <resource>
+                <directory>tools</directory>
+                <targetPath>dist</targetPath>
+                <includes>
+                    <include>mcp-requirements.lock</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

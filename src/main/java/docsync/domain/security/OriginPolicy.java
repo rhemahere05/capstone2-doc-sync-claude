@@ -67,7 +67,11 @@ public final class OriginPolicy {
             return false;
         }
         try {
-            return allowedOrigins.contains(normalize(candidate));
+            String path = candidate.getRawPath();
+            return (path == null || path.isEmpty() || "/".equals(path))
+                    && candidate.getRawQuery() == null
+                    && candidate.getRawFragment() == null
+                    && allowedOrigins.contains(normalize(candidate));
         } catch (IllegalArgumentException exception) {
             return false;
         }

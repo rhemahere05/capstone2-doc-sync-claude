@@ -19,7 +19,7 @@ class OriginPolicyTest {
     @CsvSource({
             "https://jira.example.test, true",
             "https://JIRA.EXAMPLE.TEST, true",
-            "https://jira.example.test:443/rest/api/2, true",
+            "https://jira.example.test:443/rest/api/2, false",
             "https://localhost:9443, true",
             "https://jira.example.test., false",
             "https://jira.example.test.attacker.invalid, false",

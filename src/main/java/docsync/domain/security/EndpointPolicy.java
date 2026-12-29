@@ -1,13 +1,12 @@
 package docsync.domain.security;
 
+import docsync.domain.JiraFieldCatalog;
 import java.net.URI;
 import java.util.regex.Pattern;
 
 public final class EndpointPolicy {
 
     private static final String MYSELF_PATH = "/rest/api/2/myself";
-    private static final String ISSUE_FIELDS =
-            "fields=summary,status,description,issuetype,customfield_12700";
     private static final Pattern ISSUE_PATH =
             Pattern.compile("/rest/api/2/issue/[A-Z][A-Z0-9_]+-[0-9]+");
 
@@ -28,6 +27,7 @@ public final class EndpointPolicy {
             return endpoint.getRawQuery() == null;
         }
         return ISSUE_PATH.matcher(rawPath).matches()
-                && ISSUE_FIELDS.equals(endpoint.getRawQuery());
+                && ("fields=summary,status,description,issuetype,"
+                + JiraFieldCatalog.acceptanceCriteriaField()).equals(endpoint.getRawQuery());
     }
 }
