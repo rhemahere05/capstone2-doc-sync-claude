@@ -8,10 +8,12 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
+import io.modelcontextprotocol.client.McpSyncClient;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.RandomAccessFile;
+import java.net.http.HttpRequest;
 import java.nio.file.Files;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +82,38 @@ class ArchitectureTest {
                 .check(APPLICATION_CLASSES);
         noClasses().that().resideOutsideOfPackage("docsync.adapter.jira.mcp..")
                 .should().callMethod(Runtime.class, "exec")
+                .check(APPLICATION_CLASSES);
+    }
+
+    @Test
+    void applicationDoesNotDependOnGitLibrariesOrLaunchGitProcesses() {
+        noClasses().should().dependOnClassesThat().resideInAnyPackage(
+                "org.eclipse.jgit..", "com.github.git24j..",
+                "org.apache.maven.scm.provider.git..")
+                .check(APPLICATION_CLASSES);
+        noClasses().should().callConstructor(ProcessBuilder.class)
+                .check(APPLICATION_CLASSES);
+        noClasses().should().callMethod(ProcessBuilder.class, "start")
+                .check(APPLICATION_CLASSES);
+        noClasses().should().callMethod(ProcessBuilder.class, "command")
+                .check(APPLICATION_CLASSES);
+        noClasses().should().callMethod(Runtime.class, "exec")
+                .check(APPLICATION_CLASSES);
+    }
+
+    @Test
+    void httpRequestsCannotUseNonGetMethods() {
+        for (String method : new String[] {"POST", "PUT", "DELETE", "method"}) {
+            noClasses().should().callMethod(HttpRequest.Builder.class, method)
+                    .check(APPLICATION_CLASSES);
+        }
+    }
+
+    @Test
+    void onlyMcpJiraReaderCanCallMcpTools() {
+        noClasses().that().doNotHaveFullyQualifiedName(
+                        "docsync.adapter.jira.mcp.McpJiraReader")
+                .should().callMethod(McpSyncClient.class, "callTool")
                 .check(APPLICATION_CLASSES);
     }
 

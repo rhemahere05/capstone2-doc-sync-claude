@@ -45,6 +45,15 @@ public final class Main {
             Map<String, String> properties,
             Map<String, String> environment,
             Function<CliArguments, SyncService> serviceFactory) {
+        return run(args, properties, environment, serviceFactory, new AttendedCheck());
+    }
+
+    static int run(
+            String[] args,
+            Map<String, String> properties,
+            Map<String, String> environment,
+            Function<CliArguments, SyncService> serviceFactory,
+            AttendedCheck attendedCheck) {
         Optional<StartupSetting> refusal = StartupGuard.findRefusal(properties, environment);
         if (refusal.isPresent()) {
             ConsoleReporter.reportStartupRefusal(refusal.get());
@@ -52,6 +61,9 @@ public final class Main {
         }
         try {
             CliArguments arguments = ArgumentParser.parse(args);
+            if (arguments.apply() && !attendedCheck.hasInteractiveConsole()) {
+                return 2;
+            }
             try (SyncService service = serviceFactory.apply(arguments)) {
                 SyncOutcome outcome = service.run(new SyncRequest(
                         arguments.repositoryRoot(),

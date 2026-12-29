@@ -3,6 +3,7 @@ package docsync.cli;
 import docsync.domain.IssueKey;
 import docsync.domain.MarkerPair;
 import docsync.domain.RepoPath;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -80,8 +81,12 @@ public final class ArgumentParser {
             throw new IllegalArgumentException("Repository path is invalid");
         }
 
-        IssueKey issueKey = IssueKey.of(required(values, ISSUE));
-        Optional<RepoPath> target = Optional.ofNullable(values.get(TARGET)).map(RepoPath::of);
+        String issueValue = required(values, ISSUE);
+        if (issueValue.indexOf(',') >= 0) {
+            throw new IllegalArgumentException("Only one issue may be specified");
+        }
+        IssueKey issueKey = IssueKey.of(issueValue);
+        Optional<RepoPath> target = parseTarget(values.get(TARGET), repositoryRoot);
         CliArguments.JiraAdapter jiraAdapter = parseAdapter(values.get(ADAPTER));
         boolean hasStart = values.containsKey(START_MARKER);
         boolean hasEnd = values.containsKey(END_MARKER);
@@ -116,5 +121,32 @@ public final class ArgumentParser {
             return CliArguments.JiraAdapter.REST;
         }
         throw new IllegalArgumentException("Jira adapter is invalid");
+    }
+
+    private static Optional<RepoPath> parseTarget(String value, Path repositoryRoot) {
+        if (value == null) {
+            return Optional.empty();
+        }
+        if (value.indexOf(',') >= 0 || containsWildcard(value)
+                || value.endsWith("/") || value.endsWith("\\")) {
+            throw new IllegalArgumentException("Only one file target may be specified");
+        }
+        RepoPath target = RepoPath.of(value);
+        Path resolved = repositoryRoot.toAbsolutePath().normalize()
+                .resolve(target.value()).normalize();
+        try {
+            if (Files.isDirectory(resolved)) {
+                throw new IllegalArgumentException("Target must be a file, not a directory");
+            }
+        } catch (SecurityException exception) {
+            throw new IllegalArgumentException("Target cannot be inspected");
+        }
+        return Optional.of(target);
+    }
+
+    private static boolean containsWildcard(String value) {
+        return value.chars().anyMatch(character ->
+                character == '*' || character == '?' || character == '['
+                        || character == ']' || character == '{' || character == '}');
     }
 }
