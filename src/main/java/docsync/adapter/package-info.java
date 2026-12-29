@@ -1,0 +1,1 @@
+package docsync.adapter;
