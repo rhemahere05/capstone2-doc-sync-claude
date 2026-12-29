@@ -12,7 +12,9 @@ class CoreTypesTest {
 
     @Test
     void outcomeVariantsMapToDocumentedExitCodes() {
-        ChangeReport report = new ChangeReport(RedactedText.fromRedactor("safe"));
+        ChangeReport report = new ChangeReport(RedactedText.fromRedactor("safe"),
+                IssueKey.of("DOCS-1"), RepoPath.of("docs/issue.md"),
+                docsync.domain.markers.DocumentLayout.LineEnding.LF, true, true, "section updated");
         List<OutcomeCase> cases = List.of(
                 new OutcomeCase(new SyncOutcome.Preview(report), 0),
                 new OutcomeCase(new SyncOutcome.Applied(report), 0),

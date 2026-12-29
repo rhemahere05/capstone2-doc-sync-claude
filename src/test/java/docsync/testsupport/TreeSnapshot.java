@@ -40,8 +40,9 @@ public record TreeSnapshot(Map<Path, Entry> entries) {
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
                 if (!directory.equals(realRoot)) {
                     Path relative = realRoot.relativize(directory);
+                    // Track directory presence; traversal can affect directory timestamps on Windows.
                     entries.put(relative, new Entry(
-                            Sha256.digest(new byte[0]), attributes.lastModifiedTime(), Kind.DIRECTORY));
+                            Sha256.digest(new byte[0]), FileTime.fromMillis(0), Kind.DIRECTORY));
                 }
                 return FileVisitResult.CONTINUE;
             }

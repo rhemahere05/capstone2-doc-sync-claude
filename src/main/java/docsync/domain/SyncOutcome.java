@@ -2,6 +2,7 @@ package docsync.domain;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public sealed interface SyncOutcome permits SyncOutcome.Preview, SyncOutcome.Applied,
         SyncOutcome.NoOp, SyncOutcome.ValidationFailed, SyncOutcome.NotFoundOrForbidden,
@@ -43,12 +44,17 @@ public sealed interface SyncOutcome permits SyncOutcome.Preview, SyncOutcome.App
         }
     }
 
-    record ValidationFailed(List<Violation> problems) implements SyncOutcome {
+    record ValidationFailed(List<Violation> problems, Optional<IssueKey> issueKey) implements SyncOutcome {
         public ValidationFailed {
             problems = List.copyOf(problems);
+            Objects.requireNonNull(issueKey, "issueKey");
             if (problems.isEmpty()) {
                 throw new InvalidValueException("Validation failure requires a violation");
             }
+        }
+
+        public ValidationFailed(List<Violation> problems) {
+            this(problems, Optional.empty());
         }
 
         @Override
@@ -71,19 +77,33 @@ public sealed interface SyncOutcome permits SyncOutcome.Preview, SyncOutcome.App
         }
     }
 
-    record AuthenticationFailed() implements SyncOutcome {
+    record AuthenticationFailed(Optional<IssueKey> issueKey) implements SyncOutcome {
+        public AuthenticationFailed {
+            Objects.requireNonNull(issueKey, "issueKey");
+        }
+
+        public AuthenticationFailed() {
+            this(Optional.empty());
+        }
+
         @Override
         public int exitCode() {
             return 4;
         }
     }
 
-    record TransportFailed(FailureKind kind, int attempts) implements SyncOutcome {
+    record TransportFailed(FailureKind kind, int attempts, Optional<IssueKey> issueKey)
+            implements SyncOutcome {
         public TransportFailed {
             Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(issueKey, "issueKey");
             if (attempts < 1) {
                 throw new InvalidValueException("Transport attempts must be positive");
             }
+        }
+
+        public TransportFailed(FailureKind kind, int attempts) {
+            this(kind, attempts, Optional.empty());
         }
 
         @Override

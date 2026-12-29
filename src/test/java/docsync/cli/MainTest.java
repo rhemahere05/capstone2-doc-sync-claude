@@ -4,16 +4,31 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import docsync.adapter.fs.FileSystemRepository;
+import docsync.application.SyncService;
+import docsync.domain.IssueKey;
+import docsync.domain.JiraFetchResult;
+import docsync.domain.issue.JiraIssue;
+import docsync.domain.redact.LayeredRedactor;
 import docsync.domain.security.StartupSetting;
+import docsync.testsupport.FakeJiraReader;
+import docsync.testsupport.TreeSnapshot;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class MainTest {
+
+    @TempDir
+    Path temporaryDirectory;
 
     @Test
     void invalidArgumentsReturnExitCodeTwo() {
@@ -22,10 +37,30 @@ class MainTest {
     }
 
     @Test
-    void plausibleEnvironmentFlagsDoNotTurnOnApply() {
-        assertEquals(0, Main.run(
-                new String[] {"--repo", "repo", "--issue", "DOCS-1"},
-                Map.of(), Map.of("DOC_SYNC_APPLY", "true")));
+    void plausibleEnvironmentFlagsDoNotTurnOnApply() throws IOException {
+        Path repositoryRoot = Files.createDirectory(temporaryDirectory.resolve("repo"));
+        Path document = repositoryRoot.resolve("docs/issue.md");
+        Files.createDirectories(document.getParent());
+        Files.writeString(document,
+                "prefix\n<!-- doc-sync:start -->\n## DOCS-1: Existing\nold\n"
+                        + "<!-- doc-sync:end -->\nsuffix\n",
+                StandardCharsets.UTF_8);
+        TreeSnapshot before = TreeSnapshot.capture(repositoryRoot);
+        FakeJiraReader jira = new FakeJiraReader(new JiraFetchResult.Found(new JiraIssue(
+                IssueKey.of("DOCS-1"), "A summary", "Open", "Description",
+                Optional.of("Story"), Optional.empty())));
+
+        int exitCode = Main.run(
+                new String[] {"--repo", repositoryRoot.toString(), "--issue", "DOCS-1"},
+                Map.of(), Map.of("DOC_SYNC_APPLY", "true"),
+                arguments -> new SyncService(new FileSystemRepository(repositoryRoot), jira,
+                        new LayeredRedactor()));
+
+        assertEquals(0, exitCode);
+        assertEquals(1, jira.callCount());
+        TreeSnapshot after = TreeSnapshot.capture(repositoryRoot);
+        assertTrue(before.isUnchangedComparedTo(after),
+                () -> before.changedPaths(after).toString());
     }
 
     @Test

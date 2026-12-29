@@ -15,10 +15,13 @@ public record Violation(Code code, String message) {
     public enum Code {
         INVALID_ARGUMENT,
         INVALID_PATH,
+        INVALID_DOCUMENT,
         INVALID_MARKERS,
         INVALID_ORIGIN,
         INVALID_ENDPOINT,
         SECRET_FOUND,
+        MISSING_FIELD,
+        AMBIGUOUS_TARGET,
         INTERNAL_ERROR
     }
 }
