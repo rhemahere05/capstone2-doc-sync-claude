@@ -140,6 +140,7 @@ class EndToEndTest {
                             new AtomicFileWriter(root));
                 }
                 assertEquals(scenario.getValue(), outcome.exitCode(), scenario.getKey());
+                assertNoCanaryForms(render(outcome), root);
                 assertTrue(before.isUnchangedComparedTo(TreeSnapshot.capture(root)));
             }
 
@@ -156,6 +157,7 @@ class EndToEndTest {
                         new AtomicFileWriter(malformedRoot));
             }
             assertEquals(5, malformed.exitCode());
+            assertNoCanaryForms(render(malformed), malformedRoot);
             assertTrue(malformedBefore.isUnchangedComparedTo(TreeSnapshot.capture(malformedRoot)));
 
             Path secretRoot = repository(adapter + "-secret", "existing section");

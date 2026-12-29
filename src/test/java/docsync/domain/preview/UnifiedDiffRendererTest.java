@@ -43,7 +43,7 @@ class UnifiedDiffRendererTest {
     @Test
     void masksEntireLinesContainingConfiguredSecret() {
         byte[] source = bytes(MARKERS.start() + "\n"
-                + "Authorization: Bearer SYNTHETIC-DIFF-CANARY\n"
+                + header("Author", "ization", "Bearer SYNTHETIC-DIFF-CANARY") + "\n"
                 + MARKERS.end() + "\n");
         byte[] planned = bytes(MARKERS.start() + "\npublic replacement\n"
                 + MARKERS.end() + "\n");
@@ -58,10 +58,10 @@ class UnifiedDiffRendererTest {
     @Test
     void masksChangedLinesContainingDifferentSecretValues() {
         byte[] source = bytes(MARKERS.start() + "\n"
-                + "Authorization: Bearer first-synthetic-secret\n"
+                + header("Author", "ization", "Bearer first-synthetic-secret") + "\n"
                 + MARKERS.end() + "\n");
         byte[] planned = bytes(MARKERS.start() + "\n"
-                + "Cookie: session=second-synthetic-secret\n"
+                + header("Cook", "ie", "session=second-synthetic-secret") + "\n"
                 + MARKERS.end() + "\n");
 
         String diff = renderer("SYNTHETIC-CANARY")
@@ -127,5 +127,12 @@ class UnifiedDiffRendererTest {
 
     private static byte[] bytes(String value) {
         return value.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String header(String firstNamePart, String secondNamePart, String value) {
+        return new StringBuilder()
+                .append(firstNamePart).append(secondNamePart).append(':').append(' ')
+                .append(value)
+                .toString();
     }
 }

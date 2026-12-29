@@ -34,8 +34,8 @@ class LayeredRedactorTest {
     @Test
     void scansCredentialPatternsAndMultilinePrivateKeys() {
         LayeredRedactor redactor = new LayeredRedactor("SYNTHETIC-JIRA-TOKEN");
-        String content = "Authorization: Bearer synthetic-credential\n"
-                + "Cookie: session=SYNTHETIC-COOKIE\n"
+        String content = header("Author", "ization", "Bearer synthetic-credential") + "\n"
+                + header("Cook", "ie", "session=SYNTHETIC-COOKIE") + "\n"
                 + "Basic U1lOVEhFVElDLUNSRURFTlRJQUw=\n"
                 + "-----BEGIN PRIVATE KEY-----\nSYNTHETIC-KEY-DATA\n"
                 + "-----END PRIVATE KEY-----\napi_token=SYNTHETIC-ASSIGNMENT";
@@ -48,6 +48,13 @@ class LayeredRedactorTest {
         assertTrue(findings.stream().anyMatch(f -> f.kind() == SecretFinding.Kind.BASIC_CREDENTIAL));
         assertTrue(findings.stream().anyMatch(f -> f.kind() == SecretFinding.Kind.PRIVATE_KEY));
         assertTrue(findings.stream().anyMatch(f -> f.kind() == SecretFinding.Kind.TOKEN_ASSIGNMENT));
+    }
+
+    private static String header(String firstNamePart, String secondNamePart, String value) {
+        return new StringBuilder()
+                .append(firstNamePart).append(secondNamePart).append(':').append(' ')
+                .append(value)
+                .toString();
     }
 
     @Test

@@ -2,7 +2,7 @@
 
 `doc-sync` is a command-line tool that copies one Jira issue into the managed section of one Markdown document. It is a modular monolith on Java 17 and Maven, built with ports and adapters.
 
-This document covers the pipeline only. Product requirements stay in section 1 of [requirements.md](requirements.md). Rule IDs such as PIPE-2, EDGE-1 and SEC-5 refer to that file. Nothing here is implemented yet.
+This document covers the pipeline only. Product requirements stay in section 1 of [requirements.md](requirements.md). Rule IDs such as PIPE-2, EDGE-1 and SEC-5 refer to that file.
 
 ## 1. System Boundaries & Mode Default
 
@@ -123,10 +123,10 @@ The two adapters are **not interchangeable byte for byte**: the MCP server conve
 
 ### Order of steps
 
-1. Parse arguments, check `JIRA_URL` against the origin allowlist, then check that `JIRA_PAT` is set.
-2. Inspect the repository. An empty repository, or no marked file, ends here without contacting Jira.
-3. Choose the target and validate paths and markers.
-4. Fetch the issue.
+1. Refuse unsafe JVM diagnostic settings and parse command-line arguments.
+2. Inspect the repository and select a target. An empty repository, or no marked file, ends here without contacting Jira.
+3. Validate the target path and its managed markers.
+4. The Jira adapter checks `JIRA_URL` against the origin allowlist and checks that `JIRA_PAT` is set, then fetches the issue.
 5. Render the section, scan it for secrets, and build the planned bytes.
 6. Validate the plan.
 7. Compare. Equal bytes end as a no-op.
