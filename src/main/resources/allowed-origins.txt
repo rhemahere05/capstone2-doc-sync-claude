@@ -1,0 +1,1 @@
+# Add explicitly approved HTTPS Jira origins here before enabling a live integration.
